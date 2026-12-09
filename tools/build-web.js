@@ -11,6 +11,7 @@ const copy = (src, dst) => fs.cpSync(path.join(ROOT, src), path.join(OUT, dst), 
 copy('client', '.');
 copy('shared', 'shared');
 copy('assets/models', 'assets/models');
+copy('assets/audio/bank.bin', 'assets/audio/bank.bin');
 copy('node_modules/three/build/three.module.js', 'three/build/three.module.js');
 copy('node_modules/three/build/three.core.js', 'three/build/three.core.js');
 copy('node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'three/examples/jsm/loaders/GLTFLoader.js');

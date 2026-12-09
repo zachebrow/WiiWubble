@@ -92,10 +92,29 @@ winding and outward normals. Results are in `assets/seam_report.json`, and `asse
 has front and low-back contact sheets for a visual check. The terrain can't crack, because
 neighbouring tiles share the same corner heights.
 
+## Music and sound
+
+Four looping tracks (title, day, night, combat) and 26 sound effects, written for WiiWubble and
+played with instruments from the UNDERTALE Soundfont 2 (its piano, square, saw and bass, choir,
+xylophone, slap bass, strings and drums). `tools/make-audio.js` reads the soundfont, copies only
+the samples it uses into `assets/audio/bank.bin` (about 1 MB) together with the note lists, and
+both clients render the audio from that bank when the game starts, so loops are gapless:
+
+```
+node tools/make-audio.js "path/to/UNDERTALE Soundfont 2.sf2" --wav
+```
+
+`--wav` also writes previews to `assets/audio/preview/`. The browser uses `shared/audio-render.js`;
+the Wii uses the C port in `wii/source/audio.c` and loads `bank.bin` from its SD card folder.
+Music and effect volume are in the Options tab. The music switches with the game: title screen,
+day, night, and combat while you are fighting. The samples belong to their original owners; the
+soundfont is a fan-made collection, so check its terms before reusing `bank.bin` elsewhere.
+
 ## Not done yet
 
 - APKs for Android and Quest are not built yet (no Android SDK on the build PC). The config is in `android/`.
 - The Wii build compiles but hasn't been run on a Wii or in Dolphin yet.
 - VR/AR mode hasn't been tried on a real headset yet.
+- Wii sound renders at start-up (a few seconds on the loading screen) and hasn't been heard on real hardware yet.
 - Wii chat uses quick phrases; typing needs a USB keyboard and isn't wired up.
 - Planned: player market, quests, ranged/magic, taming, sailing.

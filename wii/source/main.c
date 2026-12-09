@@ -15,6 +15,7 @@
 #include "models.h"
 #include "net.h"
 #include "font.h"
+#include "audio.h"
 
 #define FIFO_SIZE (256 * 1024)
 #define MAX_ENTS 256
@@ -23,6 +24,7 @@
 #define MAX_BLD 20
 #define HASH_SIZE 8192
 #define CONFIG_PATH "sd:/apps/wiiwubble/config.txt"
+#define BANK_PATH "sd:/apps/wiiwubble/bank.bin"
 
 // ------------------------------------------------------------------ state
 typedef struct { char id[24]; char name[32]; u32 color; int heal, food; } Item;
@@ -100,7 +102,12 @@ static void chat(const char *s) {
   if (chatn == 6) { memmove(chatlog[0], chatlog[1], 5 * 64); chatn = 5; }
   strncpy(chatlog[chatn], s, 63); chatlog[chatn][63] = 0; chatn++;
 }
-static void sendf(const char *fmt, ...) { char b[256]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap); ww_net_sendline(b); }
+static void sendf(const char *fmt, ...) {
+  char b[256]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+  static const char *map[][2] = { {"EAT ", "eat"}, {"WIELD ", "equip"}, {"UNWIELD ", "equip"}, {"DROP ", "drop"}, {"LIGHT ", "fire"}, {"SHOP ", "coin"}, {"GIVE ", "drop"} };
+  for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++) if (!strncmp(b, map[i][0], strlen(map[i][0]))) ww_audio_sfx(map[i][1], 0.8f);
+  ww_net_sendline(b);
+}
 static void ent_pos(Ent *e, float *x, float *y) { float t = (now_ms() - e->t0) / (float)TICK_MS; if (t > 1) t = 1; *x = e->fx + (e->x - e->fx) * t; *y = e->fy + (e->y - e->fy) * t; }
 static u32 hexcol(const char *h) { return strtoul(h, NULL, 16); }
 
@@ -127,6 +134,15 @@ static int split(char *s, char **out, int max) { int n = 0; while (*s && n < max
 static void join_rest(char **a, int from, int n, char *dst, int len) { dst[0] = 0; for (int i = from; i < n; i++) { if (i > from) strncat(dst, " ", len - strlen(dst) - 1); strncat(dst, a[i], len - strlen(dst) - 1); } }
 static void parse_pairs(char *s, int *it, int *n, int *cnt) { *cnt = 0; char *p = strtok(s, ","); while (p && *cnt < 4) { char *c = strchr(p, ':'); if (c) { *c = 0; it[*cnt] = item_idx(p); n[*cnt] = atoi(c + 1); (*cnt)++; } p = strtok(NULL, ","); } }
 
+// ------------------------------------------------------------------ sound helpers
+static u64 sounds_from = 0, last_fight = 0;
+static Ent *my_ent(void);
+static void sfx_at(const char *name, float vol, int x, int y) { // quieter with distance from me
+  Ent *m = my_ent(); if (m) { float d = sqrtf((float)((m->x - x) * (m->x - x) + (m->y - y) * (m->y - y))); if (d > 14) return; vol *= 1 - d / 14; }
+  ww_audio_sfx(name, vol);
+}
+static const char *skill_sound(int s) { switch (s) { case 6: return "splash"; case 7: return "sizzle"; case 8: return "fire"; case 9: return "smith"; case 10: return "craft"; case 12: return "pick"; } return NULL; }
+
 static void on_line(char *line) {
   char *a[40]; char copy[512]; strncpy(copy, line, 511); copy[511] = 0;
   int n = split(copy, a, 40); if (!n) return;
@@ -134,15 +150,15 @@ static void on_line(char *line) {
   if (!strcmp(c, "WELCOME") && n >= 5) {
     // WELCOME id seed worldSize tick dayTicks traderX traderY
     strncpy(me, a[1], 11); seed = atoi(a[2]); tick0 = atoi(a[4]); if (n >= 6) day_ticks = atoi(a[5]); tick_at = now_ms();
-    logged_in = 1; save_config(); snprintf(status_msg, sizeof status_msg, "Logged in as %s", cfg_name);
+    logged_in = 1; save_config(); ww_audio_sfx("login", 1); sounds_from = now_ms() + 2500; snprintf(status_msg, sizeof status_msg, "Logged in as %s", cfg_name);
     if (n >= 8) { Ent *t = ent_get("trader", 1); t->model = model_idx("player"); t->player = 1; t->x = atoi(a[6]); t->y = atoi(a[7]); t->fx = t->x; t->fy = t->y; strcpy(t->name, "Trader"); t->tint = 0xc0a030; }
-  } else if (!strcmp(c, "ERR")) { join_rest(a, 1, n, status_msg, sizeof status_msg); chat(status_msg); }
+  } else if (!strcmp(c, "ERR")) { join_rest(a, 1, n, status_msg, sizeof status_msg); chat(status_msg); ww_audio_sfx("error", 0.7f); }
   else if (!strcmp(c, "ITEM") && n >= 6 && nitems < MAX_ITEMS) { Item *it = &items[nitems++]; strncpy(it->id, a[1], 23); it->color = hexcol(a[2]); it->heal = atoi(a[3]); it->food = atoi(a[4]); join_rest(a, 5, n, it->name, 32); }
   else if (!strcmp(c, "RCP") && n >= 8 && nrcps < MAX_RCP) { Recipe *r = &rcps[nrcps++]; strncpy(r->id, a[1], 23); strncpy(r->station, a[2], 11); r->skill = atoi(a[3]); r->lvl = atoi(a[4]); parse_pairs(a[5], r->in_item, r->in_n, &r->nin); join_rest(a, 7, n, r->name, 40); }
   else if (!strcmp(c, "BLD") && n >= 5 && nblds < MAX_BLD) { Build *b = &blds[nblds++]; strncpy(b->id, a[1], 15); b->lvl = atoi(a[2]); parse_pairs(a[3], b->c_item, b->c_n, &b->ncost); join_rest(a, 4, n, b->name, 32); }
-  else if (!strcmp(c, "S") && n >= 4) { int s = atoi(a[1]); if (s >= 0 && s < 13) { skill_lvl[s] = atoi(a[2]); skill_xp[s] = atoi(a[3]); } }
+  else if (!strcmp(c, "S") && n >= 4) { int s = atoi(a[1]); if (s >= 0 && s < 13) { int xp = atoi(a[3]); if (now_ms() > sounds_from && xp > skill_xp[s] && skill_sound(s)) ww_audio_sfx(skill_sound(s), 0.8f); skill_lvl[s] = atoi(a[2]); skill_xp[s] = xp; } }
   else if (!strcmp(c, "INV")) { for (int i = 0; i < 28; i++) { inv_item[i] = -1; inv_n[i] = 0; if (i + 1 < n && a[i + 1][0] != '-') { char *col = strchr(a[i + 1], ':'); if (col) { *col = 0; inv_item[i] = item_idx(a[i + 1]); inv_n[i] = atoi(col + 1); } } } }
-  else if (!strcmp(c, "V") && n >= 7) { hp = atoi(a[1]); hpmax = atoi(a[2]); hunger = atoi(a[3]); stam = atoi(a[4]); weight = atof(a[5]); running = atoi(a[6]); }
+  else if (!strcmp(c, "V") && n >= 7) { if (hp > 0 && atoi(a[1]) <= 0) ww_audio_sfx("death", 1); hp = atoi(a[1]); hpmax = atoi(a[2]); hunger = atoi(a[3]); stam = atoi(a[4]); weight = atof(a[5]); running = atoi(a[6]); }
   else if ((!strcmp(c, "P") && n >= 8) || (!strcmp(c, "M") && n >= 7)) {
     int isP = c[0] == 'P';
     Ent *e = ent_get(a[1], 1); if (!e) return;
@@ -152,17 +168,23 @@ static void on_line(char *line) {
     if (isP) {
       e->player = 1; e->model = model_idx("player"); strncpy(e->name, a[4], 19); strncpy(e->plat, a[5], 7); e->hp = atoi(a[6]); strncpy(e->anim, a[7], 7);
       e->tint = !strcmp(e->plat, "wii") ? 0xe8e8f0 : !strcmp(e->plat, "vr") || !strcmp(e->plat, "quest") ? 0x9a4ad0 : !strcmp(e->plat, "phone") ? 0xe08a2a : 0x3a9a4a;
-    } else { e->player = 0; e->model = model_idx(a[2]); strncpy(e->name, a[2], 19); e->hp = atoi(a[5]); e->dead = atoi(a[6]); }
+    } else { int dead = atoi(a[6]); if (!e->dead && dead && e->model) sfx_at("mobdie", 0.8f, x, y); e->player = 0; e->model = model_idx(a[2]); strncpy(e->name, a[2], 19); e->hp = atoi(a[5]); e->dead = dead; }
   }
   else if (!strcmp(c, "PL") && n >= 2) { Ent *e = ent_get(a[1], 0); if (e) e->used = 0; }
-  else if (!strcmp(c, "B") && n >= 7) bset(atoi(a[1]), atoi(a[2]), a[3], atoi(a[4]), atoi(a[6]));
-  else if (!strcmp(c, "BR") && n >= 3) bdel(atoi(a[1]), atoi(a[2]));
+  else if (!strcmp(c, "B") && n >= 7) { int x = atoi(a[1]), y = atoi(a[2]), op = atoi(a[6]); if (now_ms() > sounds_from) { BCell *o = bget(x, y); if (!o) sfx_at("build", 0.9f, x, y); else if (o->open != op) sfx_at("door", 0.9f, x, y); } bset(x, y, a[3], atoi(a[4]), op); }
+  else if (!strcmp(c, "BR") && n >= 3) { sfx_at("demolish", 0.9f, atoi(a[1]), atoi(a[2])); bdel(atoi(a[1]), atoi(a[2])); }
   else if (!strcmp(c, "R") && n >= 4) set_depl(atoi(a[1]), atoi(a[2]), a[3][0] == '0');
   else if (!strcmp(c, "T") && n >= 2) { tick0 = atoi(a[1]); tick_at = now_ms(); }
   else if (!strcmp(c, "MSG")) { char t[96]; join_rest(a, 1, n, t, sizeof t); chat(t); }
-  else if (!strcmp(c, "CHAT") && n >= 2) { char t[96], body[80]; join_rest(a, 2, n, body, sizeof body); if (!strcmp(a[1], "*")) snprintf(t, sizeof t, "%s", body); else snprintf(t, sizeof t, "%s: %s", a[1], body); chat(t); }
+  else if (!strcmp(c, "CHAT") && n >= 2) { char t[96], body[80]; join_rest(a, 2, n, body, sizeof body); if (!strcmp(a[1], "*")) snprintf(t, sizeof t, "%s", body); else { snprintf(t, sizeof t, "%s: %s", a[1], body); ww_audio_sfx("chat", 0.6f); } chat(t); }
   else if (!strcmp(c, "OPEN")) { menu_open = 1; menu_tab = (n >= 2 && !strcmp(a[1], "shop")) ? 0 : 1; menu_sel = 0; }
-  else if (!strcmp(c, "HURT")) { WPAD_Rumble(0, 1); }
+  else if (!strcmp(c, "HURT")) { WPAD_Rumble(0, 1); ww_audio_sfx("hurt", 1); last_fight = now_ms(); }
+  else if ((!strcmp(c, "HIT") || !strcmp(c, "HITP")) && n >= 3) {
+    Ent *e = ent_get(a[1], 0); Ent *m = my_ent();
+    if (e && e != m) sfx_at(atoi(a[2]) ? "hit" : "miss", 0.8f, e->x, e->y);
+    if (c[3] == 0 && m && !strcmp(m->anim, "attack")) last_fight = now_ms();
+  }
+  else if (!strcmp(c, "FX") && n >= 3 && !strcmp(a[1], "lvl")) { Ent *e = ent_get(a[2], 0); if (!strcmp(a[2], me)) ww_audio_sfx("levelup", 1); else if (e) sfx_at("levelup", 0.5f, e->x, e->y); }
 }
 
 // ------------------------------------------------------------------ CPU projection (the wobble)
@@ -324,7 +346,11 @@ static void draw_world(float t) {
     float dx = px + 0.5f - focus_x, dy = py + 0.5f - focus_y; if (dx * dx + dy * dy > r2) continue;
     if (e->x != (int)e->fx || e->y != (int)e->fy) e->face = atan2f(e->x - e->fx, e->y - e->fy);
     float d = e->face - e->rot; while (d > M_PI) d -= 2 * M_PI; while (d < -M_PI) d += 2 * M_PI; e->rot += d * 0.2f;
-    e->swing += 0.15f;
+    { int cyc = (int)(e->swing / (2 * M_PI)); e->swing += 0.15f;
+      if ((int)(e->swing / (2 * M_PI)) != cyc && e->player && e->x == (int)e->fx && e->y == (int)e->fy) {
+        const char *sw = !strcmp(e->anim, "chop") ? "chop" : !strcmp(e->anim, "mine") ? "mine" : !strcmp(e->anim, "smith") ? "smith" : !strcmp(e->anim, "build") ? "build" : !strcmp(e->anim, "attack") ? "swing" : NULL;
+        if (sw) sfx_at(sw, !strcmp(e->id, me) ? 0.7f : 0.5f, e->x, e->y);
+      } }
     draw_model(e->model, px + 0.5f, tile_h((int)(px + 0.5f), (int)(py + 0.5f)), py + 0.5f, e->rot, 1, e->player ? e->tint : 0, e->player ? e : NULL);
   }
   // hover cursor / build ghost
@@ -624,6 +650,9 @@ static void day_night(void) {
 }
 
 // ------------------------------------------------------------------ main
+static void audio_progress(const char *what) {
+  rect(0, 0, 640, 480, 0x1b1430, 255); text(250, 200, "WiiWubble", 0xffd84a); text(200, 230, what, 0xf4ecd0); frame_end();
+}
 int main(int argc, char **argv) {
   video_init();
   WPAD_Init(); WPAD_SetDataFormat(WPAD_CHAN_ALL, WPAD_FMT_BTNS_ACC_IR); WPAD_SetVRes(WPAD_CHAN_ALL, 640, 480);
@@ -635,7 +664,8 @@ int main(int argc, char **argv) {
   // splash while the network comes up
   rect(0, 0, 640, 480, 0x1b1430, 255); text(250, 200, "WiiWubble", 0xffd84a); text(200, 230, "Connecting to the network...", 0xf4ecd0); frame_end();
 
-  if (fatInitDefault()) load_config();
+  if (fatInitDefault()) { load_config(); ww_audio_init(BANK_PATH, audio_progress); }
+  ww_audio_music("title");
   int known = cfg_name[0] != 0; // has this Wii made an account before?
   if (!cfg_name[0]) { // first run: make an account name and password
     srand(gettime()); snprintf(cfg_name, sizeof cfg_name, "Wii%04d", rand() % 10000);
@@ -658,6 +688,8 @@ int main(int argc, char **argv) {
     Ent *m = my_ent();
     if (m) { float px, py; ent_pos(m, &px, &py); focus_x = px + 0.5f; focus_y = py + 0.5f; }
     day_night();
+    ww_audio_music(!logged_in ? "title" : t - last_fight < 9000 ? "combat" : light < 0.4f ? "night" : "day");
+    ww_audio_update(dt);
     setup_camera();
     GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
     if (logged_in) draw_world(t / 1000.f);

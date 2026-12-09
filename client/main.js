@@ -6,6 +6,7 @@ import { loadModels, model, tintPart } from './models.js';
 import { initUI } from './ui.js';
 import { initInput } from './input.js';
 import { initXR } from './xr.js';
+import { initAudio } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const ua = navigator.userAgent;
@@ -181,8 +182,9 @@ let ws = null;
 G.send = line => { if (ws && ws.readyState === 1) ws.send(line); };
 const handlers = {
   HI() {},
-  ERR(a) { $('lerr').textContent = a.join(' '); G.ui?.chat(a.join(' '), 'sys'); },
+  ERR(a) { $('lerr').textContent = a.join(' '); G.ui?.chat(a.join(' '), 'sys'); G.audio?.play('error', 0.7); },
   WELCOME([id, seed, size, tick, day, tx, ty]) {
+    G.audio?.play('login'); G.soundsFrom = performance.now() + 2500;
     G.me = id; G.seed = +seed; G.tick = +tick; G.tickAt = performance.now(); G.dayTicks = +day; G.trader = [+tx, +ty];
     hCache.clear(); for (const [, ch] of chunks) worldGroup.remove(ch.mesh, ch.objs); chunks.clear();
     $('login').hidden = true; $('hud').hidden = false;
@@ -193,10 +195,10 @@ const handlers = {
   RCP([id, station, skill, lvl, ins, outs, ...name]) { const parse = s => s.split(',').map(p => p.split(':')).map(([i, n]) => [i, +n]); G.recipes[id] = { name: name.join(' '), station: station === '-' ? null : station, skill: +skill, lvl: +lvl, ins: parse(ins), outs: parse(outs) }; },
   BLD([id, lvl, cost, ...name]) { G.builds[id] = { name: name.join(' '), lvl: +lvl, cost: cost.split(',').map(p => p.split(':')).map(([i, n]) => [i, +n]) }; },
   SHOP([id, price]) { G.shop[id] = +price; },
-  S([s, lvl, xp]) { G.skills[+s] = [+lvl, +xp]; G.ui?.refresh('skills'); },
+  S([s, lvl, xp]) { const old = G.skills[+s]; if (old && performance.now() > G.soundsFrom && +xp > old[1]) G.audio?.onSkill(W.SKILLS[+s], true); G.skills[+s] = [+lvl, +xp]; G.ui?.refresh('skills'); },
   INV(a) { G.inv = a.map(s => s === '-' ? null : { i: s.split(':')[0], n: +s.split(':')[1] }); G.ui?.refresh('pack'); G.ui?.refresh('craft'); G.ui?.refresh('build'); },
   GEAR([w, s, b]) { G.gear = { weapon: w, shield: s, body: b }; for (const k in G.gear) if (G.gear[k] === '-') delete G.gear[k]; G.ui?.refresh('gear'); },
-  V([hp, max, hunger, stam, weight, run]) { Object.assign(G.vitals, { hp: +hp, max: +max, hunger: +hunger, stam: +stam, weight: +weight, run: run === '1' }); G.ui?.vitals(); },
+  V([hp, max, hunger, stam, weight, run]) { if (G.vitals.hp > 0 && +hp <= 0) G.audio?.play('death'); Object.assign(G.vitals, { hp: +hp, max: +max, hunger: +hunger, stam: +stam, weight: +weight, run: run === '1' }); G.ui?.vitals(); },
   BANK(a) { G.bank = a[0] === '-' ? [] : a.map(s => ({ i: s.split(':')[0], n: +s.split(':')[1] })); G.ui?.openTab('bank'); },
   OPEN([what, station]) { if (what === 'shop') G.ui?.openTab('shop'); else { G.ui.craftFilter = station; G.ui?.openTab('craft'); } },
   P([id, x, y, name, platform, hp, anim, weapon]) {
@@ -205,15 +207,18 @@ const handlers = {
     if (e.platform !== platform) { e.platform = platform; tintPart(e.obj, 'body', PLATFORM_COLORS[platform] || 0x3a6ac0); }
   },
   PL([id]) { removeEnt(id); },
-  M([id, kind, x, y, hp, dead]) { const e = upsertEnt(id, kind, +x, +y, { hp: +hp, dead: dead === '1', name: { chicken: 'Chicken', mudling: 'Mudling', wolf: 'Wolf' }[kind] }); e.obj.visible = !e.dead; },
-  B([x, y, k, r, o, open]) { setBuilding(+x, +y, { k, r: +r, o, open: open === '1' }); },
-  BR([x, y]) { setBuilding(+x, +y, null); },
+  M([id, kind, x, y, hp, dead]) { const was = G.ents.get(id); if (was && !was.dead && dead === '1') G.audio?.play('mobdie', 0.8, +x, +y); const e = upsertEnt(id, kind, +x, +y, { hp: +hp, dead: dead === '1', name: { chicken: 'Chicken', mudling: 'Mudling', wolf: 'Wolf' }[kind] }); e.obj.visible = !e.dead; },
+  B([x, y, k, r, o, open]) { if (performance.now() > G.soundsFrom) { const old = G.buildings.get(x + ',' + y); if (!old) G.audio?.play('build', 0.9, +x, +y); else if (old.open !== (open === '1')) G.audio?.play('door', 0.9, +x, +y); } setBuilding(+x, +y, { k, r: +r, o, open: open === '1' }); },
+  BR([x, y]) { G.audio?.play('demolish', 0.9, +x, +y); setBuilding(+x, +y, null); },
   R([x, y, alive]) { const k = x + ',' + y; alive === '1' ? G.depleted.delete(k) : G.depleted.add(k); const ch = chunkOf(+x, +y); if (ch) placeNode(ch, +x, +y, W.nodeAt(+x, +y, G.seed)); },
   T([t]) { G.tick = +t; G.tickAt = performance.now(); },
-  MSG(a) { G.ui?.chat(a.join(' '), 'game'); },
-  CHAT([name, ...a]) { G.ui?.chat(a.join(' '), name === '*' ? 'sys' : name); },
-  HIT([id, d]) { splat(id, +d); }, HITP([id, d]) { splat(id, +d); }, HURT() { G.xr?.pulse(0.6, 80); },
-  FX() {}, PONG() {},
+  MSG(a) { const t = a.join(' '); G.ui?.chat(t, 'game'); if (/^(You need|You can't|Your pack is too full|You've run out)/.test(t)) G.audio?.play('error', 0.5); },
+  CHAT([name, ...a]) { G.ui?.chat(a.join(' '), name === '*' ? 'sys' : name); if (name !== '*') G.audio?.play('chat', 0.6); },
+  HIT([id, d]) { splat(id, +d); const e = G.ents.get(id); if (e) G.audio?.play(+d ? 'hit' : 'miss', 0.8, e.x, e.y); if (G.ents.get(G.me)?.anim === 'attack') G.audio && (G.audio.lastFight = performance.now()); },
+  HITP([id, d]) { splat(id, +d); const e = G.ents.get(id); if (e && id !== G.me) G.audio?.play(+d ? 'hit' : 'miss', 0.6, e.x, e.y); },
+  HURT() { G.xr?.pulse(0.6, 80); G.audio?.play('hurt'); if (G.audio) G.audio.lastFight = performance.now(); },
+  FX([kind, id]) { if (kind === 'lvl') { const e = G.ents.get(id); if (id === G.me) G.audio?.play('levelup'); else if (e) G.audio?.play('levelup', 0.5, e.x, e.y); } },
+  PONG() {},
 };
 G.connect = function (url, onOpen) {
   if (ws) ws.close();
@@ -293,6 +298,7 @@ function dayNight() {
   PS1.uniforms.uAmbient.value.setRGB(0.12 + day * 0.33, 0.14 + day * 0.31, 0.26 + day * 0.24);
   if (!G.xrActive || !G.xr?.passthrough) scene.background = sky; else scene.background = null;
   const hrs = Math.floor(t * 24), mins = Math.floor((t * 24 % 1) * 60);
+  G.isNight = day < 0.3;
   G.clockText = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} ${day < 0.3 ? '☾ night' : '☀ day'}`;
 }
 
@@ -319,7 +325,9 @@ function animate() {
     // limb animation
     const moving = now - e.t0 < W.TICK_MS && (mdx || mdy);
     const anim = moving ? (e.anim === 'run' ? 'run' : 'walk') : (e.anim || 'idle');
+    const cyc = Math.floor(e.swing / (Math.PI * 2));
     e.swing += dt * (ANIM_SPEED[anim] || 0);
+    if (!moving && Math.floor(e.swing / (Math.PI * 2)) !== cyc) G.audio?.onSwing(e, anim);
     const s = Math.sin(e.swing), A = anim === 'idle' ? 0 : 0.7;
     const part = n => e.obj.getObjectByName(n);
     const al = part('arm_l'), ar = part('arm_r'), ll = part('leg_l'), lr = part('leg_r');
@@ -373,6 +381,7 @@ resize();
 initUI(G);
 initInput(G);
 initXR(G);
+G.audio = initAudio(G);
 await loadModels();
 renderer.setAnimationLoop(animate);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

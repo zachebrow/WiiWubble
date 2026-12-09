@@ -119,6 +119,9 @@ export function initUI(G) {
         <label><input type="checkbox" data-nav id="owob" ${s.wobble ? 'checked' : ''}> Vertex wobble</label>
         <label><input type="checkbox" data-nav id="odit" ${s.dither ? 'checked' : ''}> Dithering</label>
         <label>View distance <input type="range" data-nav id="oview" min="16" max="48" value="${s.viewR}"></label>
+        <hr><b>Sound</b>
+        <label>Music <input type="range" data-nav id="omus" min="0" max="1" step="0.05" value="${s.music ?? 0.5}"></label>
+        <label>Sound effects <input type="range" data-nav id="osfx" min="0" max="1" step="0.05" value="${s.sfx ?? 0.8}"></label>
         <hr><b>VR tabletop</b>
         <label>Play area height <span id="vh">${s.vrHeight.toFixed(2)} m</span><input type="range" data-nav id="ovh" min="0" max="1.4" step="0.01" value="${s.vrHeight}"></label>
         <label>Play area radius <span id="vr">${s.vrRadius.toFixed(2)} m</span><input type="range" data-nav id="ovr" min="0.15" max="2.5" step="0.01" value="${s.vrRadius}"></label>
@@ -149,6 +152,8 @@ export function initUI(G) {
       q('#ovh').oninput = e => { s.vrHeight = +e.target.value; q('#vh').textContent = s.vrHeight.toFixed(2) + ' m'; G.saveSettings(); };
       q('#ovr').oninput = e => { s.vrRadius = +e.target.value; q('#vr').textContent = s.vrRadius.toFixed(2) + ' m'; G.saveSettings(); };
       q('#ovt').oninput = e => { s.vrTiles = +e.target.value; G.saveSettings(); };
+      q('#omus').oninput = e => { s.music = +e.target.value; G.audio?.applyVolumes(); G.saveSettings(); };
+      q('#osfx').oninput = e => { s.sfx = +e.target.value; G.audio?.applyVolumes(); G.saveSettings(); };
       q('#ologout').onclick = () => location.reload();
     }
     G.input?.navRefresh();

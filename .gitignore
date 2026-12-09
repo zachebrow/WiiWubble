@@ -9,3 +9,4 @@ android/*.keystore
 android/app/
 *.apk
 .claude/settings.local.json
+assets/audio/preview/

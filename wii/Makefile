@@ -16,7 +16,7 @@ INCLUDES	:=
 CFLAGS	= -O2 -Wall -Wno-unused-function -Wno-misleading-indentation $(MACHDEP) $(INCLUDE)
 CXXFLAGS	=	$(CFLAGS)
 LDFLAGS	=	$(MACHDEP) -Wl,-Map,$(notdir $@).map
-LIBS	:=	-lwiiuse -lbte -lfat -logc -lm
+LIBS	:=	-lwiiuse -lbte -lfat -lasnd -logc -lm
 LIBDIRS	:=
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
@@ -39,6 +39,7 @@ package: $(BUILD)
 	@mkdir -p ../dist/wii/apps/wiiwubble
 	@cp $(OUTPUT).dol ../dist/wii/apps/wiiwubble/boot.dol
 	@cp meta.xml icon.png config.txt ../dist/wii/apps/wiiwubble/
+	@cp ../assets/audio/bank.bin ../dist/wii/apps/wiiwubble/
 else
 DEPENDS	:=	$(OFILES:.o=.d)
 $(OUTPUT).dol: $(OUTPUT).elf
