@@ -61,6 +61,7 @@ function midi(n) {
   return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
 }
 const CHORD = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], sus: [0, 5, 7] };
+function chordAt(c, step) { return chord(Array.isArray(c) ? c[step < 8 ? 0 : 1] : c); }
 function chord(name) { const m = /^([A-G][#b]?)(m7|m|7|sus)?$/.exec(name); return { root: midi(m[1] + '3') % 12, iv: CHORD[m[2] || ''] }; }
 
 // "C5:4 E5:2 r:2" -> [{n, at, len}] in steps
@@ -82,20 +83,19 @@ const part = (inst, vol, notes, opts = {}) => ({ inst, vol, notes, ...opts });
 
 function bassLine(chords, pattern, oct = 2) {
   const notes = [];
-  chords.forEach((c, bar) => { const { root, iv } = chord(c); for (const [step, deg, len, up] of pattern) notes.push({ n: 12 * (oct + 1) + root + (deg === 5 ? iv[2] : deg === 3 ? iv[1] : 0) + (up || 0), at: bar * 16 + step, len }); });
+  chords.forEach((c, bar) => { for (const [step, deg, len, up] of pattern) { const { root, iv } = chordAt(c, step); notes.push({ n: 12 * (oct + 1) + root + (deg === 5 ? iv[2] : deg === 3 ? iv[1] : 0) + (up || 0), at: bar * 16 + step, len }); } });
   return notes;
 }
 function arp(chords, every, len, oct, order = [0, 1, 2, 3], vel = 1) {
   const notes = [];
   chords.forEach((c, bar) => {
-    const { root, iv } = chord(c); const tones = [...iv.slice(0, 3), iv[0] + 12];
-    for (let s = 0, k = 0; s < 16; s += every, k++) notes.push({ n: 12 * (oct + 1) + root + tones[order[k % order.length]], at: bar * 16 + s, len, vel });
+    for (let s = 0, k = 0; s < 16; s += every, k++) { const { root, iv } = chordAt(c, s); const tones = [...iv.slice(0, 3), iv[0] + 12]; notes.push({ n: 12 * (oct + 1) + root + tones[order[k % order.length]], at: bar * 16 + s, len, vel }); }
   });
   return notes;
 }
 function pad(chords, oct, len = 16) {
   const notes = [];
-  chords.forEach((c, bar) => { const { root, iv } = chord(c); for (const d of iv.slice(0, 3)) notes.push({ n: 12 * (oct + 1) + root + d, at: bar * 16, len }); });
+  chords.forEach((c, bar) => { for (const h of Array.isArray(c) ? [0, 8] : [0]) { const { root, iv } = chordAt(c, h); for (const d of iv.slice(0, 3)) notes.push({ n: 12 * (oct + 1) + root + d, at: bar * 16 + h, len: Array.isArray(c) ? Math.min(len, 8) : len }); } });
   return notes;
 }
 function drumBar(bars, map) { // map: { key: [steps], ... } repeated per bar
@@ -124,58 +124,84 @@ const SONGS = [];
   ], 0.3));
 }
 
-// Day — "Meadow Errands": bouncy pulse lead, G major.
+// ------------------------------------------------------------------ the three motifs (transcribed from the
+// recordings with tools/transcribe.js). Each is [step, note, length] on a 16th-note grid, 4 bars long.
+const MOTIF = {
+  // feild-motif.ogg — day. B-flat major, ~125 BPM
+  field: [[0, 'Bb5', 2], [8, 'Bb5', 2], [10, 'A5', 1], [11, 'A5', 1], [12, 'G#5', 1], [13, 'G5', 1], [14, 'A5', 2], [16, 'Bb5', 4],
+    [24, 'Bb5', 2], [26, 'A5', 1], [27, 'A5', 1], [28, 'G#5', 1], [29, 'G5', 1], [30, 'A5', 2], [32, 'Bb5', 4],
+    [38, 'A5', 2], [40, 'F5', 5], [46, 'Eb5', 2], [48, 'D5', 5], [54, 'C5', 2], [56, 'Bb4', 2], [58, 'C5', 2], [60, 'D5', 2], [62, 'Eb5', 2]],
+  // black-motif.ogg — night. E-flat with a borrowed D-flat, ~70 BPM
+  black: [[0, 'G4', 4], [4, 'Eb4', 2], [6, 'Eb5', 2], [8, 'D5', 2], [10, 'Bb4', 2], [12, 'G4', 2], [14, 'F4', 2],
+    [16, 'Ab4', 4], [20, 'Db4', 2], [22, 'Db5', 2], [24, 'C5', 2], [26, 'Ab4', 2], [28, 'F4', 2], [30, 'Ab4', 2],
+    [32, 'G4', 4], [36, 'Eb4', 2], [38, 'Eb5', 2], [40, 'D5', 2], [42, 'Bb4', 2], [44, 'G4', 2], [46, 'Ab4', 2],
+    [48, 'Bb4', 6], [54, 'Ab4', 1], [55, 'G4', 1], [56, 'F4', 4], [60, 'Eb4', 2], [62, 'Ab4', 2]],
+  // battle-motif.ogg — combat. B major, ~95 BPM
+  battle: [[0, 'B4', 3], [9, 'B4', 1], [10, 'A#4', 1], [11, 'B4', 1], [12, 'F#5', 2], [14, 'A#4', 1], [15, 'B4', 4],
+    [25, 'B4', 1], [26, 'A#4', 1], [27, 'G#4', 1], [28, 'F#4', 2], [30, 'A#4', 2],
+    [32, 'B4', 1], [33, 'A#4', 1], [34, 'B4', 1], [35, 'F#5', 3], [38, 'F#5', 1], [39, 'G#5', 1], [40, 'F#5', 2], [42, 'E5', 1], [43, 'D#5', 3],
+    [46, 'B4', 2], [48, 'C#5', 3], [51, 'G#4', 3], [54, 'C#5', 2], [56, 'D#5', 3], [59, 'E5', 1], [60, 'C#5', 4]],
+};
+// motif bars a..b (0-based, end exclusive) placed at bar `at`, shifted by `semi`
+function motif(name, at = 0, semi = 0, a = 0, b = 4) {
+  return MOTIF[name].filter(([st]) => st >= a * 16 && st < b * 16).map(([st, n, len]) => ({ n: midi(n) + semi, at: at * 16 + st - a * 16, len }));
+}
+// move every note `deg` steps along a scale (e.g. -2 = a third below); off-scale notes move by semitones
+function diatonic(notes, tonic, deg) {
+  const MAJ = [0, 2, 4, 5, 7, 9, 11];
+  return notes.map(x => {
+    const pc = ((x.n - tonic) % 12 + 12) % 12, k = MAJ.indexOf(pc);
+    if (k < 0) return { ...x, n: x.n + (deg < 0 ? -3 : 4) };
+    const oct = Math.floor((x.n - tonic) / 12), idx = oct * 7 + k + deg;
+    return { ...x, n: tonic + Math.floor(idx / 7) * 12 + MAJ[((idx % 7) + 7) % 7] };
+  });
+}
+const shift = (notes, bars) => notes.map(x => ({ ...x, at: x.at + bars * 16 }));
+const octave = (notes, o) => notes.map(x => ({ ...x, n: x.n + 12 * o }));
+
+// Day — the field motif. B-flat major, 125 BPM.  A (1-4) A' (5-8) B (9-12, motif moved to E-flat and C) A'' (13-16)
 {
-  const ch = ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'G', 'G'];
-  const mel = seq(`B4:4 D5:2 B4:2 A4:4 G4:4 | A4:6 F#4:2 D4:8 | E4:4 G4:2 B4:2 D5:4 B4:4 | C5:6 B4:2 A4:8
-    B4:2 C5:2 D5:4 G5:4 D5:4 | C5:2 B4:2 A4:4 F#4:8 | E4:4 G4:4 C5:4 E5:4 | D5:12 r:4
-    E5:4 D5:2 B4:2 G4:4 E4:4 | E4:2 G4:2 C5:4 E5:8 | D5:4 B4:2 G4:2 D4:4 G4:4 | F#4:4 A4:4 D5:8
-    E5:4 C5:4 G4:4 E5:4 | F#5:4 D5:4 A4:4 F#5:4 | G5:6 D5:2 B4:4 G4:4 | G4:12 r:4`);
+  const ch = ['Bb', 'Gm', 'F', ['Bb', 'Cm'], 'Bb', 'Gm', 'F', ['Bb', 'F'], 'Eb', 'Cm', 'C', 'F', 'Bb', 'Gm', 'F', ['Bb', 'Bb']];
+  const lead = [...motif('field', 0), ...motif('field', 4), ...motif('field', 8, 5, 0, 2), ...motif('field', 10, 7, 2, 4), ...motif('field', 12)];
   const drums = drumBar(16, { [K.kick]: [0, 8, 10], [K.snare]: [4, 12], [K.hh]: [0, 2, 4, 6, 8, 10, 12], [K.hho]: [14] });
-  drums.push({ n: K.crash, at: 0, len: 4 }, { n: K.crash, at: 128, len: 4 });
-  SONGS.push(song('day', 112, 16, [
-    part('utSq25', 0.5, mel),
-    part('utXylo', 0.45, mel.filter(n => n.at >= 128).map(n => ({ ...n, n: n.n + 12 }))),
+  drums.push(...[0, 64, 128, 192].map(at => ({ n: K.crash, at, len: 4 })));
+  SONGS.push(song('day', 125, 16, [
+    part('utSq25', 0.5, octave(lead, -1)),
+    part('utXylo', 0.4, [...motif('field', 4), ...motif('field', 12)]),
+    part('utTrump', 0.28, diatonic(octave(motif('field', 12), -1), midi('Bb3'), -2)),
     part('utStr72', 0.3, arp(ch, 4, 3, 4, [0, 2, 1, 2])),
     part('utSlap', 0.8, bassLine(ch, [[0, 1, 3], [4, 1, 2, 12], [8, 5, 3], [12, 1, 2, 12]], 2)),
-    part('utTrump', 0.3, pad(ch.slice(8), 4, 4).map(n => ({ ...n, at: n.at + 128 + 4 }))),
     part('utDrums', 0.5, drums),
   ], 0.12));
 }
 
-// Night — "Lanterns": flute melody over celesta, A minor, slow.
+// Night — the black motif. E-flat, 70 BPM.  piano A, flute A', music box B over new chords, piano + strings A''
 {
-  const ch = ['Am', 'F', 'C', 'G', 'Am', 'Dm', 'E', 'E', 'F', 'G', 'Em', 'Am', 'Dm', 'E', 'Am', 'Am'];
-  const mel = seq(`E5:8 C5:4 A4:4 | A4:8 C5:4 F5:4 | E5:12 G5:4 | D5:16
-    C5:8 E5:4 A5:4 | F5:8 D5:4 A4:4 | B4:8 G#4:4 E4:4 | E4:12 r:4
-    A4:4 C5:4 F5:8 | G5:4 F5:4 D5:8 | E5:4 G5:4 B5:8 | A5:12 r:4
-    F5:6 E5:2 D5:8 | B4:4 G#4:4 E5:8 | C5:4 B4:4 A4:8 | A4:12 r:4`);
-  const chE = ch.map(c => c === 'E' ? 'E' : c);
-  SONGS.push(song('night', 72, 16, [
-    part('utPiano', 0.9, mel),
-    part('mbox', 0.3, arp(chE, 2, 2, 5, [0, 1, 2, 3, 2, 1])),
-    part('utChoir', 0.35, pad(chE, 3), { attack: 0.5 }),
-    part('utStr', 0.3, mel.filter(n => n.at >= 128).map(n => ({ ...n, n: n.n - 12 })), { attack: 0.2 }),
-    part('utPiano', 0.5, bassLine(chE, [[0, 1, 8], [8, 5, 8, -12]], 2)),
+  const ch = ['Eb', 'Db', 'Eb', 'Ab', 'Eb', 'Db', 'Eb', 'Ab', 'Cm', 'Db', 'Eb', 'Bb7', 'Eb', 'Db', 'Eb', 'Ab'];
+  SONGS.push(song('night', 70, 16, [
+    part('utPiano', 0.9, [...motif('black', 0), ...motif('black', 12)]),
+    part('utFlute', 0.6, motif('black', 4, 12), { attack: 0.06 }),
+    part('mbox', 0.55, motif('black', 8, 12)),
+    part('utStr', 0.3, octave(motif('black', 12), -1), { attack: 0.15 }),
+    part('mbox', 0.18, arp(ch, 2, 2, 5, [0, 1, 2, 3, 2, 1])),
+    part('utChoir', 0.35, pad(ch, 3), { attack: 0.5 }),
+    part('utPiano', 0.5, bassLine(ch, [[0, 1, 8], [8, 5, 8, -12]], 2)),
   ], 0.4));
 }
 
-// Combat — "Scuffle": fast pulse duet, E minor.
+// Combat — the battle motif. B major, 100 BPM.  square A, + saw thirds A', motif in E and F-sharp B, all in A''
 {
-  const ch = ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B'];
-  const ch16 = [...ch, ...ch];
-  const A = `E5:2 r:2 E5:2 G5:2 F#5:4 E5:2 D5:2 | E5:2 r:2 G5:2 E5:2 C5:8 | D5:2 r:2 D5:2 F#5:2 A5:4 F#5:2 D5:2 | B4:4 D#5:4 F#5:4 B5:4
-    G5:2 r:2 G5:2 B5:2 A5:4 G5:2 F#5:2 | E5:4 G5:4 C6:8 | A5:2 G5:2 F#5:2 E5:2 C5:4 E5:4 | D#5:4 F#5:4 B5:6 r:2`;
-  const mel = seq(A + ' ' + A);
-  const harm = seq(A).map(n => ({ ...n, n: n.n - 4, at: n.at + 128 })); // a third-ish below on the repeat
-  const drums = drumBar(16, { [K.kick]: [0, 6, 8], [K.snare]: [4, 12], [K.hh]: [0, 2, 4, 6, 8, 10, 12, 14] });
+  const ch = ['B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#'], 'B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#'],
+              'E', ['A', 'B'], ['F#', 'D#m'], ['G#m', 'C#'], 'B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#']];
+  const lead = [...motif('battle', 0), ...motif('battle', 4), ...motif('battle', 8, 5, 0, 2), ...motif('battle', 10, 7, 2, 4), ...motif('battle', 12)];
+  const drums = drumBar(16, { [K.kick]: [0, 6, 8, 11], [K.snare]: [4, 12], [K.hh]: [0, 2, 4, 6, 8, 10, 12, 14] });
   for (let b = 0; b < 16; b += 4) drums.push({ n: K.crash, at: b * 16, len: 4 });
   const taiko = []; for (let b = 0; b < 16; b++) taiko.push({ n: 48, at: b * 16, len: 4 }, { n: 48, at: b * 16 + 10, len: 4, vel: 0.7 });
-  SONGS.push(song('combat', 150, 16, [
-    part('utSquare', 0.5, mel),
-    part('utSaw', 0.3, harm),
-    part('utBass', 0.9, bassLine(ch16, [0, 2, 4, 6, 8, 10, 12, 14].map(s => [s, 1, 2, s % 4 ? 12 : 0]), 2)),
-    part('utOrgan', 0.25, pad(ch16, 4, 2).flatMap(n => [n, { ...n, at: n.at + 6 }, { ...n, at: n.at + 12 }])),
+  SONGS.push(song('combat', 100, 16, [
+    part('utSquare', 0.5, lead),
+    part('utSaw', 0.28, [...diatonic(motif('battle', 4), midi('B3'), -2), ...diatonic(motif('battle', 12), midi('B3'), -2)]),
+    part('utBass', 0.9, bassLine(ch, [0, 2, 4, 6, 8, 10, 12, 14].map(s => [s, 1, 2, s % 4 ? 12 : 0]), 1)),
+    part('utOrgan', 0.22, pad(ch, 4, 2).flatMap(n => [n, { ...n, at: n.at + 6 }])),
     part('utDrums', 0.55, drums),
     part('taiko', 0.35, taiko),
   ], 0.08));

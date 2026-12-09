@@ -15,5 +15,8 @@
   "dependencies": {
     "three": "^0.187.0",
     "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@wasm-audio-decoders/ogg-vorbis": "^0.1.20"
   }
 }
