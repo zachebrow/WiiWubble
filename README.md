@@ -104,7 +104,9 @@ both clients render the audio from that bank when the game starts, so loops are 
 node tools/make-audio.js "path/to/UNDERTALE Soundfont 2.sf2" --wav
 ```
 
-Day, night and combat are built on three motifs (field, black, battle) transcribed from recordings
+All songs share one main theme (`THEME` in `tools/make-audio.js`) with a twist per song: plain on the
+title, syncopated in major for day, minor with grace notes for night, driving minor eighths for combat.
+Their middle sections use three motifs (field, black, battle) transcribed from recordings
 with `node tools/transcribe.js motif.ogg`; the note lists are in `MOTIF` in `tools/make-audio.js`.
 `--wav` also writes previews to `assets/audio/preview/`. The browser uses `shared/audio-render.js`;
 the Wii uses the C port in `wii/source/audio.c` and loads `bank.bin` from its SD card folder.

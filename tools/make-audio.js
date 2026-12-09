@@ -111,19 +111,44 @@ const K = { kick: 36, snare: 38, side: 37, clap: 39, hh: 42, hho: 46, crash: 49,
 
 const SONGS = [];
 
-// Title — "Wubble's Lullaby": music box over harp, D major, gentle.
+// ------------------------------------------------------------------ WiiWubble's main theme
+// One 8-bar tune in scale degrees (0 = tonic), so every song can play it in its own key/mode with its own twist.
+// [step, degree, length]
+const THEME = [
+  [0, 0, 4], [4, 2, 2], [6, 4, 2], [8, 5, 4], [12, 4, 4],          // bar 1  rise
+  [16, 3, 2], [18, 2, 2], [20, 1, 4], [24, -3, 8],                  // bar 2  fall to the low fifth
+  [32, 0, 4], [36, 2, 2], [38, 4, 2], [40, 7, 4], [44, 6, 2], [46, 5, 2], // bar 3  reach the octave
+  [48, 4, 4], [52, 3, 2], [54, 2, 2], [56, 1, 8],                  // bar 4  half close
+  [64, 0, 4], [68, 2, 2], [70, 4, 2], [72, 5, 4], [76, 4, 4],
+  [80, 3, 2], [82, 2, 2], [84, 1, 4], [88, -3, 8],
+  [96, 0, 4], [100, 2, 2], [102, 4, 2], [104, 7, 4], [108, 6, 2], [110, 5, 2],
+  [112, 1, 4], [116, -1, 4], [120, 0, 8],                           // bar 8  home
+];
+const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 11] }; // minor = harmonic minor
+function theme(tonic, mode = 'major', at = 0) {
+  const sc = SCALES[mode], t = midi(tonic);
+  return THEME.map(([st, d, len]) => ({ n: t + Math.floor(d / 7) * 12 + sc[((d % 7) + 7) % 7], at: at * 16 + st, len }));
+}
+// twists
+const syncopate = notes => notes.map(x => (x.at % 16 === 8 || x.at % 16 === 12) ? { ...x, at: x.at - 1, len: x.len + 1 } : x);
+function ornament(notes) { // a quick lower neighbour leading into every long note
+  const out = [];
+  for (const x of notes) { if (x.len >= 4 && x.at % 16 !== 0) out.push({ n: x.n - 1, at: x.at - 1, len: 1, vel: 0.7 }); out.push(x); }
+  return out;
+}
+const drive = notes => notes.flatMap(x => x.len >= 4 ? Array.from({ length: x.len / 2 }, (_, k) => ({ ...x, at: x.at + k * 2, len: 2, vel: k ? 0.8 : 1 })) : [x]);
+
+// Title — the main theme played plainly on piano (bars 1-8), then a gentle second strain. D major.
 {
-  const ch = ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'Bm', 'F#m', 'G', 'D', 'G', 'A', 'D', 'D'];
-  const mel = seq(`F#5:4 A5:4 F#5:4 D5:4 | E5:4 C#5:4 A4:8 | B4:4 D5:4 F#5:4 E5:2 D5:2 | D5:4 B4:4 G4:8
-    F#5:4 A5:4 D6:4 A5:4 | C#6:4 B5:2 A5:2 E5:8 | D5:4 E5:4 G5:4 B5:4 | A5:12 r:4
-    B5:4 A5:2 F#5:2 D5:4 B4:4 | C#5:4 F#5:4 A5:8 | G5:4 F#5:4 E5:4 D5:4 | F#5:8 A5:8
-    B5:4 G5:4 D5:4 B4:4 | C#5:4 E5:4 A5:4 G5:4 | F#5:4 E5:4 D5:4 C#5:4 | D5:12 r:4`);
+  const ch = ['D', 'A', ['D', 'Bm'], 'A', 'D', 'A', ['D', 'Bm'], ['A', 'D'], 'Bm', 'F#m', 'G', 'D', 'G', 'A', 'D', 'D'];
+  const second = seq(`B5:4 A5:2 F#5:2 D5:4 B4:4 | C#5:4 F#5:4 A5:8 | G5:4 F#5:4 E5:4 D5:4 | F#5:8 A5:8
+    B5:4 G5:4 D5:4 B4:4 | C#5:4 E5:4 A5:4 G5:4 | F#5:4 E5:4 D5:4 C#5:4 | D5:12 r:4`).map(n => ({ ...n, at: n.at + 128 }));
   const counter = seq(`r:128 D5:16 C#5:16 D5:16 A4:16 B4:16 C#5:16 A4:16 F#4:16`);
   SONGS.push(song('title', 84, 16, [
-    part('utPiano', 0.95, mel),
+    part('utPiano', 0.95, [...theme('D5'), ...second]),
     part('utPiano2', 0.4, arp(ch, 2, 3, 3, [0, 1, 2, 3, 2, 1, 0, 2])),
     part('utPiano', 0.55, bassLine(ch, [[0, 1, 8], [8, 5, 8, -12]], 2)),
-    part('utStr', 0.35, pad(ch.slice(8).map(c => c), 4).map(n => ({ ...n, at: n.at + 128 })), { attack: 0.4 }),
+    part('utStr', 0.35, pad(ch.slice(8), 4).map(n => ({ ...n, at: n.at + 128 })), { attack: 0.4 }),
     part('utChoir', 0.3, counter, { attack: 0.3 }),
   ], 0.3));
 }
@@ -182,59 +207,70 @@ function fills(bars, every) {
   return notes;
 }
 
-// Day — the field motif as a driving adventure theme. B-flat major, 140 BPM: guitar power chords,
-// straight eighth-note bass, saw + square lead in unison, strings underneath, rock drums with fills.
+// Day — main theme in B-flat major, syncopated (the twist), easy-going 118 BPM groove.
+// A: theme (8 bars)  B: the field motif (8 bars)  A: theme again with a brass harmony.
 {
-  const ch = ['Bb', 'Gm', 'F', ['Bb', 'Cm'], 'Bb', 'Gm', 'F', ['Eb', 'F'], 'Eb', 'Cm', 'C', 'F', 'Bb', 'Gm', 'F', ['Eb', 'F']];
-  const lead = legato([...motif('field', 0), ...motif('field', 4), ...motif('field', 8, 5, 0, 2), ...motif('field', 10, 7, 2, 4), ...motif('field', 12)]);
-  const drums = drumBar(16, { [K.kick]: [0, 3, 8, 10], [K.snare]: [4, 12], [K.hh]: [0, 2, 4, 6, 8, 10, 12, 14] });
-  drums.push(...fills(16, 4), ...[0, 32, 64, 96, 128, 160, 192, 224].map(at => ({ n: K.crash, at, len: 4 })));
-  SONGS.push(song('day', 140, 16, [
-    part('utSaw', 0.4, octave(lead, -1)),
-    part('utSquare', 0.3, octave(lead, -1)),
-    part('utDist', 0.35, power(ch, [0, 2, 4, 6, 8, 10, 12, 14], 2, 2)),
-    part('utBass', 0.9, bassLine(ch, [0, 2, 4, 6, 8, 10, 12, 14].map(st => [st, 1, 2]), 1)),
-    part('utStr', 0.3, pad(ch, 4), { attack: 0.2 }),
-    part('utBrass', 0.35, diatonic(octave(motif('field', 12), -1), midi('Bb3'), -2)),
-    part('orchHit', 0.4, [0, 64, 128, 192].map(at => ({ n: midi('Bb4'), at, len: 4 }))),
-    part('utDrums', 0.6, drums),
-  ], 0.12));
+  const A = ['Bb', 'F', ['Bb', 'Gm'], 'F', 'Bb', 'F', ['Bb', 'Gm'], ['F', 'Bb']];
+  const B = ['Bb', 'Gm', 'F', ['Bb', 'Cm'], 'Eb', 'Cm', 'C', 'F'];
+  const ch = [...A, ...B, ...A];
+  const th = syncopate(theme('Bb4'));
+  const field = [...motif('field', 8, -12), ...motif('field', 12, -7, 0, 2), ...motif('field', 14, -5, 2, 4)];
+  const drums = drumBar(24, { [K.kick]: [0, 8], [K.snare]: [4, 12], [K.hh]: [0, 4, 8, 12], [K.side]: [10] });
+  drums.push(...fills(24, 8), ...[0, 128, 256].map(at => ({ n: K.crash, at, len: 4 })));
+  SONGS.push(song('day', 118, 24, [
+    part('utSq25', 0.45, legato([...th, ...shift(th, 16)])),
+    part('utFlute', 0.35, shift(th, 16)),
+    part('utPiano', 0.75, legato(field, 4)),
+    part('utBrass', 0.25, diatonic(shift(th, 16), midi('Bb3'), -2)),
+    part('utStr72', 0.25, arp(ch, 4, 4, 4, [0, 1, 2, 1])),
+    part('utPiano2', 0.35, pad(ch, 3, 4).flatMap(n => [n, { ...n, at: n.at + 6 }])),
+    part('utBass', 0.75, bassLine(ch, [[0, 1, 4], [6, 1, 2], [8, 5, 4], [12, 1, 4]], 1)),
+    part('utDrums', 0.35, drums),
+  ], 0.18));
 }
 
-// Night — the black motif. E-flat, 70 BPM.  piano A, flute A', music box B over new chords, piano + strings A''
+// Night — main theme in C minor with little grace notes (the twist), 70 BPM.
+// A: theme on flute  B: the black motif on piano, then music box over new chords  A: theme on piano + strings.
 {
-  const ch = ['Eb', 'Db', 'Eb', 'Ab', 'Eb', 'Db', 'Eb', 'Ab', 'Cm', 'Db', 'Eb', 'Bb7', 'Eb', 'Db', 'Eb', 'Ab'];
-  SONGS.push(song('night', 70, 16, [
-    part('utPiano', 0.9, [...motif('black', 0), ...motif('black', 12)]),
-    part('utFlute', 0.6, motif('black', 4, 12), { attack: 0.06 }),
-    part('mbox', 0.55, motif('black', 8, 12)),
-    part('utStr', 0.3, octave(motif('black', 12), -1), { attack: 0.15 }),
-    part('mbox', 0.18, arp(ch, 2, 2, 5, [0, 1, 2, 3, 2, 1])),
-    part('utChoir', 0.35, pad(ch, 3), { attack: 0.5 }),
+  const A = ['Cm', 'G', ['Cm', 'Ab'], 'G', 'Cm', 'G', ['Cm', 'Ab'], ['G', 'Cm']];
+  const B = ['Eb', 'Db', 'Eb', 'Ab', 'Cm', 'Db', 'Eb', 'Bb7'];
+  const ch = [...A, ...B, ...A];
+  const th = ornament(theme('C5', 'minor'));
+  SONGS.push(song('night', 70, 24, [
+    part('utFlute', 0.6, th, { attack: 0.06 }),
+    part('utPiano', 0.9, [...motif('black', 8), ...shift(octave(th, -1), 16)]),
+    part('mbox', 0.55, motif('black', 12, 12)),
+    part('utStr', 0.28, shift(octave(th, -1), 16), { attack: 0.15 }),
+    part('mbox', 0.16, arp(ch, 2, 2, 5, [0, 1, 2, 3, 2, 1])),
+    part('utChoir', 0.33, pad(ch, 3), { attack: 0.5 }),
     part('utPiano', 0.5, bassLine(ch, [[0, 1, 8], [8, 5, 8, -12]], 2)),
   ], 0.4));
 }
 
-// Combat — the battle motif as a fight theme. B major, 150 BPM: distorted guitar lead doubled by saw,
-// sixteenth-note bass, chugging power chords, rock organ, double-kick drums, timpani + orchestra hits.
+// Combat — main theme in B minor, hammered out in repeated eighths (the twist), 150 BPM.
+// A: theme on guitar + saw  B: the battle motif in B major (bright square lead)  A: theme with saw harmony.
 {
-  const ch = ['B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#'], 'B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#'],
-              'E', ['A', 'B'], ['F#', 'D#m'], ['G#m', 'C#'], 'B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#']];
-  const lead = legato([...motif('battle', 0), ...motif('battle', 4), ...motif('battle', 8, 5, 0, 2), ...motif('battle', 10, 7, 2, 4), ...motif('battle', 12)], 4);
-  const drums = drumBar(16, { [K.kick]: [0, 2, 3, 6, 8, 10, 11, 14], [K.snare]: [4, 12], [K.hh]: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
-  drums.push(...fills(16, 2), ...[0, 32, 64, 96, 128, 160, 192, 224].map(at => ({ n: K.crash, at, len: 4 })));
-  const hits = []; for (let b = 0; b < 16; b += 2) hits.push({ n: midi('B4'), at: b * 16, len: 4 });
-  const timp = []; for (let b = 0; b < 16; b++) timp.push({ n: midi('B2'), at: b * 16, len: 3 }, { n: midi('F#2'), at: b * 16 + 8, len: 3 });
-  SONGS.push(song('combat', 150, 16, [
-    part('utOver', 0.4, lead),
-    part('utSaw', 0.35, lead),
-    part('utSaw', 0.22, diatonic([...motif('battle', 4), ...motif('battle', 12)], midi('B3'), -2)),
-    part('utDist', 0.35, power(ch, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 2, 1)),
+  const A = ['Bm', 'F#', ['Bm', 'G'], 'F#', 'Bm', 'F#', ['Bm', 'G'], ['F#', 'Bm']];
+  const B = ['B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#'], 'B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#']];
+  const ch = [...A, ...B, ...A];
+  const th = drive(theme('B4', 'minor'));
+  const battle = legato([...motif('battle', 8), ...motif('battle', 12)], 4);
+  const drums = drumBar(24, { [K.kick]: [0, 2, 3, 6, 8, 10, 11, 14], [K.snare]: [4, 12], [K.hh]: [...Array(16).keys()] });
+  drums.push(...fills(24, 2), ...[...Array(12).keys()].map(b => ({ n: K.crash, at: b * 32, len: 4 })));
+  const hits = []; for (let b = 0; b < 24; b += 2) hits.push({ n: midi('B4'), at: b * 16, len: 4 });
+  const timp = []; for (let b = 0; b < 24; b++) timp.push({ n: midi('B2'), at: b * 16, len: 3 }, { n: midi('F#2'), at: b * 16 + 8, len: 3 });
+  SONGS.push(song('combat', 150, 24, [
+    part('utOver', 0.4, [...th, ...shift(th, 16)]),
+    part('utSaw', 0.3, [...th, ...shift(th, 16)]),
+    part('utSaw', 0.2, diatonic(shift(th, 16), midi('B3'), -2)),
+    part('utSquare', 0.45, battle),
+    part('utSaw', 0.25, diatonic(motif('battle', 12), midi('B3'), -2)),
+    part('utDist', 0.32, power(ch, [...Array(16).keys()], 2, 1)),
     part('utBass', 0.9, bassLine(ch, [...Array(16).keys()].map(st => [st, 1, 1]), 1)),
-    part('utOrgan', 0.25, pad(ch, 4, 16)),
-    part('orchHit', 0.45, hits),
-    part('timp', 0.5, timp),
-    part('utDrums', 0.65, drums),
+    part('utOrgan', 0.22, pad(ch, 4, 16)),
+    part('orchHit', 0.4, hits),
+    part('timp', 0.45, timp),
+    part('utDrums', 0.6, drums),
   ], 0.08));
 }
 
@@ -368,7 +404,8 @@ if (WAV) {
     w.write('RIFF', 0); w.writeUInt32LE(36 + x.length * 2, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22);
     w.writeUInt32LE(RATE, 24); w.writeUInt32LE(RATE * 2, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(x.length * 2, 40);
     for (let k = 0; k < x.length; k++) w.writeInt16LE(Math.round(x[k] * 32767), 44 + k * 2);
-    fs.writeFileSync(path.join('assets/audio/preview', s.name + '.wav'), w);
+    let file = path.join('assets/audio/preview', s.name + '.wav');
+    try { fs.writeFileSync(file, w); } catch { file = file.replace('.wav', `-${Date.now() % 100000}.wav`); fs.writeFileSync(file, w); } // open in a player
     console.log(`  ${s.name.padEnd(9)} ${(x.length / RATE).toFixed(2)}s peak ${pk.toFixed(2)} rms ${Math.sqrt(sq / x.length).toFixed(3)}`);
   });
 }
