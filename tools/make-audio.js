@@ -51,6 +51,10 @@ const INST = {
   utDrums:  [0, 17, 0.9, 0.9, 0.2],    // 015 Drums
   utWaspy:  [0, 55, 0.4, 1.0, 0.15],   // 036 Waspy
   utImpact: [0, 9, 0.8, 0.8, 0.2],     // 100 Impact Hit
+  utDist:   [0, 30, 0.45, 1.0, 0.06],  // 072 Dist. Gt.
+  utOver:   [0, 0, 0.45, 1.0, 0.06],   // 100 Over. Gt.
+  orchHit:  [1, 58, 0.7, 0.6, 0.2],    // 046 Orchestra Hit
+  timp:     [0, 47, 0.8, 1.0, 0.3],    // 031 Timpani
 };
 
 // ------------------------------------------------------------------ note helpers
@@ -159,19 +163,41 @@ function diatonic(notes, tonic, deg) {
 const shift = (notes, bars) => notes.map(x => ({ ...x, at: x.at + bars * 16 }));
 const octave = (notes, o) => notes.map(x => ({ ...x, n: x.n + 12 * o }));
 
-// Day — the field motif. B-flat major, 125 BPM.  A (1-4) A' (5-8) B (9-12, motif moved to E-flat and C) A'' (13-16)
+
+// connect notes: each lasts until the next one starts (up to `max` steps), so a lead sings instead of blipping
+function legato(notes, max = 6) {
+  const a = [...notes].sort((x, y) => x.at - y.at);
+  return a.map((x, i) => ({ ...x, len: Math.max(x.len, Math.min(max, (a[i + 1]?.at ?? x.at + max) - x.at)) }));
+}
+// power chords (root, fifth, octave) on the given steps of each bar
+function power(chords, steps, oct, len = 2) {
+  const notes = [];
+  chords.forEach((c, bar) => { for (const st of steps) { const { root } = chordAt(c, st); const r = 12 * (oct + 1) + root; for (const d of [0, 7, 12]) notes.push({ n: r + d, at: bar * 16 + st, len }); } });
+  return notes;
+}
+// tom fill over the last beat of every `every`-th bar
+function fills(bars, every) {
+  const notes = [];
+  for (let b = every - 1; b < bars; b += every) [[12, K.tomH], [13, K.tomH], [14, K.tomM], [15, K.tomL]].forEach(([st, n]) => notes.push({ n, at: b * 16 + st, len: 1 }));
+  return notes;
+}
+
+// Day — the field motif as a driving adventure theme. B-flat major, 140 BPM: guitar power chords,
+// straight eighth-note bass, saw + square lead in unison, strings underneath, rock drums with fills.
 {
-  const ch = ['Bb', 'Gm', 'F', ['Bb', 'Cm'], 'Bb', 'Gm', 'F', ['Bb', 'F'], 'Eb', 'Cm', 'C', 'F', 'Bb', 'Gm', 'F', ['Bb', 'Bb']];
-  const lead = [...motif('field', 0), ...motif('field', 4), ...motif('field', 8, 5, 0, 2), ...motif('field', 10, 7, 2, 4), ...motif('field', 12)];
-  const drums = drumBar(16, { [K.kick]: [0, 8, 10], [K.snare]: [4, 12], [K.hh]: [0, 2, 4, 6, 8, 10, 12], [K.hho]: [14] });
-  drums.push(...[0, 64, 128, 192].map(at => ({ n: K.crash, at, len: 4 })));
-  SONGS.push(song('day', 125, 16, [
-    part('utSq25', 0.5, octave(lead, -1)),
-    part('utXylo', 0.4, [...motif('field', 4), ...motif('field', 12)]),
-    part('utTrump', 0.28, diatonic(octave(motif('field', 12), -1), midi('Bb3'), -2)),
-    part('utStr72', 0.3, arp(ch, 4, 3, 4, [0, 2, 1, 2])),
-    part('utSlap', 0.8, bassLine(ch, [[0, 1, 3], [4, 1, 2, 12], [8, 5, 3], [12, 1, 2, 12]], 2)),
-    part('utDrums', 0.5, drums),
+  const ch = ['Bb', 'Gm', 'F', ['Bb', 'Cm'], 'Bb', 'Gm', 'F', ['Eb', 'F'], 'Eb', 'Cm', 'C', 'F', 'Bb', 'Gm', 'F', ['Eb', 'F']];
+  const lead = legato([...motif('field', 0), ...motif('field', 4), ...motif('field', 8, 5, 0, 2), ...motif('field', 10, 7, 2, 4), ...motif('field', 12)]);
+  const drums = drumBar(16, { [K.kick]: [0, 3, 8, 10], [K.snare]: [4, 12], [K.hh]: [0, 2, 4, 6, 8, 10, 12, 14] });
+  drums.push(...fills(16, 4), ...[0, 32, 64, 96, 128, 160, 192, 224].map(at => ({ n: K.crash, at, len: 4 })));
+  SONGS.push(song('day', 140, 16, [
+    part('utSaw', 0.4, octave(lead, -1)),
+    part('utSquare', 0.3, octave(lead, -1)),
+    part('utDist', 0.35, power(ch, [0, 2, 4, 6, 8, 10, 12, 14], 2, 2)),
+    part('utBass', 0.9, bassLine(ch, [0, 2, 4, 6, 8, 10, 12, 14].map(st => [st, 1, 2]), 1)),
+    part('utStr', 0.3, pad(ch, 4), { attack: 0.2 }),
+    part('utBrass', 0.35, diatonic(octave(motif('field', 12), -1), midi('Bb3'), -2)),
+    part('orchHit', 0.4, [0, 64, 128, 192].map(at => ({ n: midi('Bb4'), at, len: 4 }))),
+    part('utDrums', 0.6, drums),
   ], 0.12));
 }
 
@@ -189,21 +215,26 @@ const octave = (notes, o) => notes.map(x => ({ ...x, n: x.n + 12 * o }));
   ], 0.4));
 }
 
-// Combat — the battle motif. B major, 100 BPM.  square A, + saw thirds A', motif in E and F-sharp B, all in A''
+// Combat — the battle motif as a fight theme. B major, 150 BPM: distorted guitar lead doubled by saw,
+// sixteenth-note bass, chugging power chords, rock organ, double-kick drums, timpani + orchestra hits.
 {
   const ch = ['B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#'], 'B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#'],
               'E', ['A', 'B'], ['F#', 'D#m'], ['G#m', 'C#'], 'B', ['E', 'F#'], ['B', 'G#m'], ['C#m', 'F#']];
-  const lead = [...motif('battle', 0), ...motif('battle', 4), ...motif('battle', 8, 5, 0, 2), ...motif('battle', 10, 7, 2, 4), ...motif('battle', 12)];
-  const drums = drumBar(16, { [K.kick]: [0, 6, 8, 11], [K.snare]: [4, 12], [K.hh]: [0, 2, 4, 6, 8, 10, 12, 14] });
-  for (let b = 0; b < 16; b += 4) drums.push({ n: K.crash, at: b * 16, len: 4 });
-  const taiko = []; for (let b = 0; b < 16; b++) taiko.push({ n: 48, at: b * 16, len: 4 }, { n: 48, at: b * 16 + 10, len: 4, vel: 0.7 });
-  SONGS.push(song('combat', 100, 16, [
-    part('utSquare', 0.5, lead),
-    part('utSaw', 0.28, [...diatonic(motif('battle', 4), midi('B3'), -2), ...diatonic(motif('battle', 12), midi('B3'), -2)]),
-    part('utBass', 0.9, bassLine(ch, [0, 2, 4, 6, 8, 10, 12, 14].map(s => [s, 1, 2, s % 4 ? 12 : 0]), 1)),
-    part('utOrgan', 0.22, pad(ch, 4, 2).flatMap(n => [n, { ...n, at: n.at + 6 }])),
-    part('utDrums', 0.55, drums),
-    part('taiko', 0.35, taiko),
+  const lead = legato([...motif('battle', 0), ...motif('battle', 4), ...motif('battle', 8, 5, 0, 2), ...motif('battle', 10, 7, 2, 4), ...motif('battle', 12)], 4);
+  const drums = drumBar(16, { [K.kick]: [0, 2, 3, 6, 8, 10, 11, 14], [K.snare]: [4, 12], [K.hh]: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
+  drums.push(...fills(16, 2), ...[0, 32, 64, 96, 128, 160, 192, 224].map(at => ({ n: K.crash, at, len: 4 })));
+  const hits = []; for (let b = 0; b < 16; b += 2) hits.push({ n: midi('B4'), at: b * 16, len: 4 });
+  const timp = []; for (let b = 0; b < 16; b++) timp.push({ n: midi('B2'), at: b * 16, len: 3 }, { n: midi('F#2'), at: b * 16 + 8, len: 3 });
+  SONGS.push(song('combat', 150, 16, [
+    part('utOver', 0.4, lead),
+    part('utSaw', 0.35, lead),
+    part('utSaw', 0.22, diatonic([...motif('battle', 4), ...motif('battle', 12)], midi('B3'), -2)),
+    part('utDist', 0.35, power(ch, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 2, 1)),
+    part('utBass', 0.9, bassLine(ch, [...Array(16).keys()].map(st => [st, 1, 1]), 1)),
+    part('utOrgan', 0.25, pad(ch, 4, 16)),
+    part('orchHit', 0.45, hits),
+    part('timp', 0.5, timp),
+    part('utDrums', 0.65, drums),
   ], 0.08));
 }
 
