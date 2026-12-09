@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>WiiWubble</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1430">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./three/build/three.module.js", "three/addons/": "./three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="login" class="screen">
+  <div class="box">
+    <h1>Wii<span>Wubble</span></h1>
+    <p class="sub">a wobbly survival world</p>
+    <label>Name <input id="lname" maxlength="12" autocomplete="username" data-nav></label>
+    <label>Password <input id="lpass" type="password" maxlength="40" autocomplete="current-password" data-nav></label>
+    <details><summary>Server</summary><input id="lserver" data-nav></details>
+    <div class="row"><button id="blogin" data-nav>Log in</button><button id="breg" data-nav>New account</button></div>
+    <p id="lerr" class="err"></p>
+    <p class="hint">Plays with Wii, PC, phone and Quest players in the same world.</p>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div id="bars">
+    <div class="bar hp"><i></i><b>HP</b><span></span></div>
+    <div class="bar food"><i></i><b>Food</b><span></span></div>
+    <div class="bar stam"><i></i><b>Stam</b><span></span></div>
+    <div id="weight"></div>
+    <button id="brun" data-nav>Walk</button>
+    <div id="clock"></div>
+  </div>
+  <canvas id="minimap" width="128" height="128"></canvas>
+  <div id="hover"></div>
+  <div id="chat"><div id="chatlog"></div><input id="chatin" placeholder="Press Enter to chat" maxlength="120"></div>
+
+  <div id="panel">
+    <div id="tabs">
+      <button data-tab="pack" data-nav>Pack</button><button data-tab="gear" data-nav>Gear</button><button data-tab="skills" data-nav>Skills</button>
+      <button data-tab="craft" data-nav>Craft</button><button data-tab="build" data-nav>Build</button><button data-tab="opts" data-nav>⚙</button>
+    </div>
+    <div id="tabbody"></div>
+  </div>
+  <div id="touch">
+    <button id="tzoomin" data-nav>＋</button><button id="tzoomout" data-nav>－</button><button id="trot" data-nav>⟳</button>
+  </div>
+  <div id="xrbtns"><button id="bxr" data-nav hidden>Tabletop VR</button></div>
+  <div id="modeline"></div>
+</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

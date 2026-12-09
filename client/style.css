@@ -1,0 +1,58 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #f4ecd0; font: 14px/1.25 "Courier New", monospace; touch-action: none; user-select: none; -webkit-user-select: none; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+button { font: inherit; color: #f4ecd0; background: #3a2a5a; border: 2px solid #8a72c0; border-bottom-color: #22163a; border-right-color: #22163a; padding: 4px 8px; cursor: pointer; }
+button:hover, button.focus, input.focus { outline: 2px solid #ffd84a; }
+button:disabled { opacity: .45; }
+button.on { background: #6a4aa0; }
+input { font: inherit; background: #120c20; color: #fff; border: 2px solid #5a4a80; padding: 4px; width: 100%; }
+.screen { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(#2a1a4a, #07040f); z-index: 10; }
+.box { width: min(92vw, 360px); background: #1b1430; border: 3px solid #8a72c0; padding: 18px; box-shadow: 6px 6px 0 #000; }
+.box h1 { margin: 0; font-size: 38px; letter-spacing: 2px; color: #ffd84a; text-shadow: 3px 3px 0 #a02060; transform: skewX(-6deg); }
+.box h1 span { color: #7ae0ff; }
+.box .sub { margin: 0 0 12px; color: #b9a8e0; }
+.box label { display: block; margin: 8px 0; }
+.box .row { display: flex; gap: 8px; margin-top: 12px; } .box .row button { flex: 1; }
+.err { color: #ff7a7a; min-height: 1.2em; } .hint { color: #8a7aa8; font-size: 12px; }
+details { margin: 6px 0; color: #8a7aa8; }
+
+#hud > * { position: fixed; z-index: 2; }
+#bars { left: 8px; top: 8px; width: 190px; display: flex; flex-direction: column; gap: 3px; }
+.bar { position: relative; height: 16px; background: #200; border: 2px solid #000; }
+.bar i { position: absolute; inset: 0; width: 50%; background: #c02828; }
+.bar.food i { background: #c88a28; } .bar.stam i { background: #2aa048; }
+.bar b, .bar span { position: relative; padding: 0 4px; font-size: 12px; text-shadow: 1px 1px 0 #000; }
+.bar span { float: right; }
+#weight, #clock { font-size: 12px; text-shadow: 1px 1px 0 #000; }
+#brun { align-self: flex-start; font-size: 12px; padding: 1px 8px; }
+#minimap { right: 8px; top: 8px; width: 128px; height: 128px; border: 3px solid #8a72c0; border-radius: 50%; image-rendering: pixelated; background: #000; }
+#hover { left: 50%; top: 8px; transform: translateX(-50%); color: #ffd84a; text-shadow: 2px 2px 0 #000; font-weight: bold; pointer-events: none; }
+#chat { left: 8px; bottom: 8px; width: min(46vw, 420px); }
+#chatlog { height: 120px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font-size: 12px; text-shadow: 1px 1px 0 #000; }
+#chatlog .sys { color: #ffd84a; } #chatlog .game { color: #a0f0ff; } #chatlog b { color: #9effa0; }
+#chatin { background: rgba(10,6,20,.7); font-size: 12px; }
+#panel { right: 8px; bottom: 8px; width: 236px; background: rgba(27,20,48,.92); border: 3px solid #8a72c0; }
+#tabs { display: flex; } #tabs button { flex: 1; padding: 3px 0; font-size: 11px; }
+#tabbody { height: 300px; overflow-y: auto; padding: 4px; }
+.inv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.slot { height: 44px; position: relative; background: #120c20; border: 2px solid #3a2a5a; padding: 0; font-size: 10px; overflow: hidden; }
+.slot .ic { position: absolute; left: 8px; top: 5px; width: 26px; height: 26px; transform: rotate(45deg) scale(.8); border: 2px solid #000; }
+.slot .n { position: absolute; left: 2px; top: 1px; color: #ffd84a; text-shadow: 1px 1px 0 #000; }
+.slot .nm { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 9px; background: rgba(0,0,0,.5); white-space: nowrap; }
+.list button { display: block; width: 100%; text-align: left; margin-bottom: 3px; font-size: 12px; }
+.list button small { display: block; color: #b9a8e0; font-size: 10px; }
+.modes { display: flex; gap: 3px; margin-bottom: 4px; } .modes button { flex: 1; font-size: 11px; padding: 2px; }
+.skills { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; font-size: 12px; }
+.skills div { background: #120c20; padding: 3px; border: 1px solid #3a2a5a; } .skills b { color: #ffd84a; float: right; }
+.opts label { display: block; margin: 6px 0; font-size: 12px; } .opts input[type=range] { padding: 0; }
+#touch { right: 252px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+#touch button { width: 44px; height: 44px; font-size: 20px; }
+#xrbtns { left: 50%; bottom: 8px; transform: translateX(-50%); }
+#xrbtns button { font-size: 16px; padding: 8px 14px; background: #7a2a8a; }
+#modeline { left: 50%; top: 32px; transform: translateX(-50%); color: #7ae0ff; text-shadow: 2px 2px 0 #000; pointer-events: none; }
+@media (max-width: 700px) {
+  #panel { width: 200px; } #tabbody { height: 210px; } .slot { height: 36px; } .slot .ic { left: 5px; top: 3px; width: 20px; height: 20px; }
+  #chat { width: 44vw; } #chatlog { height: 70px; } #bars { width: 150px; } #minimap { width: 96px; height: 96px; }
+  #touch { right: 214px; }
+}

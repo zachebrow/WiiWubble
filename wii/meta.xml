@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>WiiWubble</name>
+  <coder>WiiWubble team</coder>
+  <version>0.1.0</version>
+  <short_description>Wobbly PS1-style survival MMO</short_description>
+  <long_description>Chop, mine, fish, cook, smith and build in an online world shared with PC, phone and Quest VR players. Wii Remote (+Nunchuk), Classic Controller and GameCube controllers supported. Set the server address in config.txt.</long_description>
+  <ahb_access/>
+</app>

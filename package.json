@@ -1,0 +1,19 @@
+{
+  "name": "wiiwubble",
+  "version": "0.1.0",
+  "description": "WiiWubble - PS1-wobble survival MMO for Wii, PC, Android and Quest VR",
+  "type": "module",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "build:web": "node tools/build-web.js",
+    "deploy:cloudflare": "node tools/build-web.js && wrangler deploy",
+    "wii-bridge": "node tools/wii-bridge.js",
+    "test": "node tools/smoke.js && python tools/check_world_port.py"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.187.0",
+    "ws": "^8.23.1"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+data/
+dist/
+.wrangler/
+wii/build/
+wii/*.elf
+wii/*.map
+android/*.keystore
+android/app/
+*.apk
+.claude/settings.local.json

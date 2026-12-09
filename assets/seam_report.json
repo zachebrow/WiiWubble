@@ -1,0 +1,543 @@
+{
+ "tree": {
+  "tree": {
+   "verts": 28,
+   "tris": 44,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.58763,
+   "ok": true
+  }
+ },
+ "oak": {
+  "oak": {
+   "verts": 36,
+   "tris": 60,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.67811,
+   "ok": true
+  }
+ },
+ "stump": {
+  "stump": {
+   "verts": 24,
+   "tris": 40,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.01383,
+   "ok": true
+  }
+ },
+ "rock_copper": {
+  "rock_copper": {
+   "verts": 60,
+   "tris": 100,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.11952,
+   "ok": true
+  }
+ },
+ "rock_tin": {
+  "rock_tin": {
+   "verts": 60,
+   "tris": 100,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.12708,
+   "ok": true
+  }
+ },
+ "rock_iron": {
+  "rock_iron": {
+   "verts": 60,
+   "tris": 100,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.13475,
+   "ok": true
+  }
+ },
+ "rock_coal": {
+  "rock_coal": {
+   "verts": 60,
+   "tris": 100,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.13108,
+   "ok": true
+  }
+ },
+ "rock_stone": {
+  "rock_stone": {
+   "verts": 60,
+   "tris": 100,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.12135,
+   "ok": true
+  }
+ },
+ "rock_empty": {
+  "rock_empty": {
+   "verts": 12,
+   "tris": 20,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.12689,
+   "ok": true
+  }
+ },
+ "bush": {
+  "bush": {
+   "verts": 84,
+   "tris": 140,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.09988,
+   "ok": true
+  }
+ },
+ "bush_empty": {
+  "bush_empty": {
+   "verts": 12,
+   "tris": 20,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.11088,
+   "ok": true
+  }
+ },
+ "fish_spot": {
+  "fish_spot": {
+   "verts": 88,
+   "tris": 176,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.003,
+   "ok": true
+  }
+ },
+ "player": {
+  "body": {
+   "verts": 8,
+   "tris": 12,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.03326,
+   "ok": true
+  },
+  "head": {
+   "verts": 16,
+   "tris": 24,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.02385,
+   "ok": true
+  },
+  "arm_r": {
+   "verts": 8,
+   "tris": 12,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.0042,
+   "ok": true
+  },
+  "arm_l": {
+   "verts": 8,
+   "tris": 12,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.0042,
+   "ok": true
+  },
+  "leg_r": {
+   "verts": 8,
+   "tris": 12,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.00845,
+   "ok": true
+  },
+  "leg_l": {
+   "verts": 8,
+   "tris": 12,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.00845,
+   "ok": true
+  }
+ },
+ "chicken": {
+  "chicken": {
+   "verts": 49,
+   "tris": 74,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.01714,
+   "ok": true
+  }
+ },
+ "mudling": {
+  "mudling": {
+   "verts": 44,
+   "tris": 68,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.07213,
+   "ok": true
+  }
+ },
+ "wolf": {
+  "wolf": {
+   "verts": 74,
+   "tris": 108,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.1235,
+   "ok": true
+  }
+ },
+ "wall": {
+  "wall": {
+   "verts": 40,
+   "tris": 60,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.20432,
+   "ok": true
+  }
+ },
+ "stone_wall": {
+  "stone_wall": {
+   "verts": 112,
+   "tris": 168,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.31248,
+   "ok": true
+  }
+ },
+ "floor": {
+  "floor": {
+   "verts": 32,
+   "tris": 48,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.05645,
+   "ok": true
+  }
+ },
+ "door": {
+  "frame": {
+   "verts": 24,
+   "tris": 36,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.03302,
+   "ok": true
+  },
+  "leaf": {
+   "verts": 16,
+   "tris": 24,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.06658,
+   "ok": true
+  }
+ },
+ "fence": {
+  "fence": {
+   "verts": 32,
+   "tris": 48,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.0226,
+   "ok": true
+  }
+ },
+ "campfire": {
+  "campfire": {
+   "verts": 128,
+   "tris": 208,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.03091,
+   "ok": true
+  },
+  "flame": {
+   "verts": 11,
+   "tris": 14,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.01818,
+   "ok": true
+  }
+ },
+ "bed": {
+  "bed": {
+   "verts": 32,
+   "tris": 48,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.47448,
+   "ok": true
+  }
+ },
+ "chest": {
+  "chest": {
+   "verts": 40,
+   "tris": 60,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.24103,
+   "ok": true
+  }
+ },
+ "furnace": {
+  "furnace": {
+   "verts": 32,
+   "tris": 52,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.40856,
+   "ok": true
+  }
+ },
+ "anvil": {
+  "anvil": {
+   "verts": 29,
+   "tris": 42,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.05149,
+   "ok": true
+  }
+ },
+ "workbench": {
+  "workbench": {
+   "verts": 48,
+   "tris": 72,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.06904,
+   "ok": true
+  }
+ },
+ "claim": {
+  "claim": {
+   "verts": 16,
+   "tris": 24,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.01086,
+   "ok": true
+  }
+ },
+ "grave": {
+  "grave": {
+   "verts": 32,
+   "tris": 52,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.09549,
+   "ok": true
+  }
+ },
+ "cursor": {
+  "cursor": {
+   "verts": 12,
+   "tris": 20,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "zero_area_faces": 0,
+   "duplicate_verts": 0,
+   "flipped_edges": 0,
+   "volume": 0.01479,
+   "ok": true
+  }
+ }
+}

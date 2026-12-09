@@ -1,0 +1,23 @@
+{
+  "packageId": "dev.wiiwubble.app",
+  "host": "wiiwubble.zacee.party",
+  "name": "WiiWubble",
+  "launcherName": "WiiWubble",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "themeColor": "#1b1430",
+  "navigationColor": "#07040f",
+  "backgroundColor": "#07040f",
+  "enableNotifications": false,
+  "startUrl": "/index.html",
+  "iconUrl": "https://wiiwubble.zacee.party/icon-512.png",
+  "maskableIconUrl": "https://wiiwubble.zacee.party/icon-512.png",
+  "appVersionName": "0.1.0",
+  "appVersionCode": 1,
+  "signingKey": { "path": "./android.keystore", "alias": "wiiwubble" },
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://wiiwubble.zacee.party/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "minSdkVersion": 23
+}

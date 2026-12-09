@@ -1,0 +1,23 @@
+name = "wiiwubble"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "dist/web"
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "WORLD"
+class_name = "GameWorld"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameWorld"]
+
+[vars]
+SEED = "1337"
+
+[[routes]]
+pattern = "wiiwubble.zacee.party"
+custom_domain = true
